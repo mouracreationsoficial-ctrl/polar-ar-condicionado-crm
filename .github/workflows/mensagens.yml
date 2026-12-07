@@ -1,0 +1,25 @@
+# Dispara o envio da fila de mensagens do WhatsApp (lembretes, retornos, confirmações).
+# Roda a cada 10 minutos chamando a rota protegida do CRM.
+# Segredos necessários: CRM_URL (ex.: https://crm.polar...), CRON_SECRET (o mesmo do servidor)
+name: Fila do WhatsApp
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CRM_URL: ${{ secrets.CRM_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Chamar a fila
+        run: |
+          if [ -z "$CRM_URL" ] || [ -z "$CRON_SECRET" ]; then echo "Fila desativada: configure CRM_URL e CRON_SECRET."; exit 0; fi
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$CRM_URL/api/cron/mensagens"

@@ -1,0 +1,54 @@
+# Importa a base oficial do CNPJ (Receita Federal) para o Supabase REAL.
+# Só roda quando alguém clica em "Run workflow" (Actions › Importar CNPJ).
+# Baixa os arquivos públicos de https://arquivos.receitafederal.gov.br (dados abertos do CNPJ),
+# confirma o código de Fortaleza na tabela de Municípios da Receita e carrega só empresas ATIVAS de Fortaleza-CE.
+# Segredos necessários: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+name: Importar CNPJ
+
+on:
+  workflow_dispatch:
+    inputs:
+      referencia:
+        description: 'Mês da publicação da Receita (AAAA-MM)'
+        required: true
+      opcoes:
+        description: 'Opções extras (ex.: --todos-cnaes)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: importar-cnpj
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      REFERENCIA: ${{ inputs.referencia }}
+      OPCOES: ${{ inputs.opcoes }}
+    steps:
+      - name: Validar entrada
+        run: |
+          [[ "$REFERENCIA" =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "Referência inválida"; exit 1; }
+          [[ -z "$OPCOES" || "$OPCOES" =~ ^(--todos-cnaes|--secundarios|--seco)( (--todos-cnaes|--secundarios|--seco))*$ ]] || { echo "Opções inválidas"; exit 1; }
+          [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || { echo "Faltam os segredos SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Importar
+        run: npm run importar:cnpj -- --baixar "$REFERENCIA" $OPCOES

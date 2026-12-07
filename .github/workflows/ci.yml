@@ -1,0 +1,72 @@
+# Testes automáticos em cada PR e em cada push para o main.
+# Corre tudo contra um Supabase LOCAL criado no próprio runner (nunca toca na produção).
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Arrancar o Supabase local (aplica todas as migrações)
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit,postgres-meta
+
+      - name: Preparar variáveis locais
+        run: |
+          mkdir -p tests/output
+          npx supabase status -o json > tests/output/status.json
+          node tests/env-local.mjs
+
+      - name: Testes unitários
+        run: npm run test:unit
+
+      - name: Testes do importador da Receita (com arquivos de exemplo)
+        run: npm run test:import
+
+      - name: Testes de segurança da base de dados (RLS)
+        run: npm run test:db
+
+      - name: Build
+        run: npm run build
+
+      - name: Instalar o navegador dos testes
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes ponta a ponta no navegador
+        run: |
+          npm start > tests/output/next.log 2>&1 &
+          npx --yes wait-on@8.0.3 http://localhost:3000/login --timeout 60000
+          npm run test:e2e
+
+      - name: Guardar capturas e registos se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-output
+          path: tests/output/
+          retention-days: 7

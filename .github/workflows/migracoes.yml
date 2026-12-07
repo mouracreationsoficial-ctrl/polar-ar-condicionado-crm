@@ -1,0 +1,48 @@
+# Aplica as migrações da pasta supabase/migrations no Supabase REAL.
+# Só roda quando a administradora clica em "Run workflow" (Actions › Aplicar migrações).
+# Segredos necessários (Settings › Secrets and variables › Actions):
+#   SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_ID
+name: Aplicar migrações no Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escreva APLICAR para confirmar'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migracoes-producao
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    if: github.ref == 'refs/heads/main' && inputs.confirmar == 'APLICAR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Ligar ao projeto
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Migrações que vão ser aplicadas
+        run: npx supabase migration list --linked
+
+      - name: Aplicar
+        run: npx supabase db push --linked

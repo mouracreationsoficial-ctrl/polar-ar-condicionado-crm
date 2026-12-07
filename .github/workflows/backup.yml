@@ -1,0 +1,64 @@
+# Cópia de segurança diária da base de dados do Supabase REAL.
+# Os ficheiros são cifrados (AES-256) com BACKUP_PASSPHRASE antes de saírem do runner
+# e ficam 14 dias em Actions › Cópia de segurança › Artifacts.
+# Para restaurar: gpg --decrypt backup.tar.gz.gpg | tar xz  (pede a frase-passe)
+# Segredos: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_ID, BACKUP_PASSPHRASE
+name: Cópia de segurança
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Verificar segredos
+        run: |
+          for s in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID BACKUP_PASSPHRASE; do
+            if [ -z "${!s}" ]; then echo "Falta o segredo $s"; exit 1; fi
+          done
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Ligar ao projeto
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Exportar a base de dados
+        run: |
+          mkdir -p backup
+          npx supabase db dump --linked --role-only -f backup/roles.sql
+          npx supabase db dump --linked -f backup/schema.sql
+          npx supabase db dump --linked --data-only --use-copy -f backup/data.sql
+          npx supabase db dump --linked --data-only --schema auth -f backup/auth.sql
+          ls -la backup
+
+      - name: Cifrar
+        run: |
+          tar czf - backup | gpg --batch --yes --symmetric --cipher-algo AES256 \
+            --passphrase-fd 3 -o backup.tar.gz.gpg 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf backup
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup.tar.gz.gpg
+          retention-days: 14
