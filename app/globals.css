@@ -1253,6 +1253,10 @@ a.stat:hover {
 .wa-lista a[aria-current="page"] {
   background: var(--sky-soft);
 }
+.wa-lista .vista a[aria-current="page"] {
+  background: var(--navy);
+  color: #fff;
+}
 .wa-lista .nome {
   font-weight: 700;
   color: var(--navy);
