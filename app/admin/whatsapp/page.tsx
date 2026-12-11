@@ -17,7 +17,7 @@ export default async function WhatsApp({ searchParams }: { searchParams: Promise
       <header className="page-head">
         <div>
           <h1>WhatsApp</h1>
-          <p className="muted">Atendimento comercial da Polar pelo número +55 85 98901-6850 (WhatsApp Business Platform oficial).</p>
+          <p className="muted">Atendimento comercial da Polar pelo número +55 85 98765-4091 (WhatsApp Business Platform oficial).</p>
         </div>
         <div className="head-actions">
           <Link href="/admin/programadas" className="btn">Mensagens programadas ({fila ?? 0})</Link>

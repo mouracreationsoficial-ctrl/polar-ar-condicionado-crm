@@ -14,9 +14,9 @@ test('assinatura X-Hub-Signature-256 do webhook', () => {
 })
 
 test('celular sem o nono dígito (wa_id antigo) também é reconhecido', () => {
-  const v = variantesTelefone('558589016850')
-  assert.ok(v.includes('558589016850'))
-  assert.ok(v.includes('5585989016850'))
+  const v = variantesTelefone('558587654091')
+  assert.ok(v.includes('558587654091'))
+  assert.ok(v.includes('5585987654091'))
 })
 
 test('janela de 24 horas', () => {

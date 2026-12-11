@@ -166,7 +166,7 @@ export const RESOURCES: Resource[] = [
         name: "whatsapp",
         label: "WhatsApp",
         type: "text",
-        help: "Com DDD. Ex.: (85) 98901-6850",
+        help: "Com DDD. Ex.: (85) 98765-4091",
       },
       { name: "email", label: "E-mail", type: "email" },
       { name: "endereco", label: "Endereço", type: "text" },
@@ -723,7 +723,7 @@ export const RESOURCES: Resource[] = [
         label: "WhatsApp",
         type: "text",
         required: true,
-        help: "Com DDD. Ex.: (85) 98901-6850",
+        help: "Com DDD. Ex.: (85) 98765-4091",
       },
       {
         name: "tipo",

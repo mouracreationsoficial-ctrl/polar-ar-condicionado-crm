@@ -3,7 +3,7 @@
 CRM da Polar Ar Condicionado (Fortaleza - CE): prospecção com dados oficiais da Receita Federal, leads em Kanban, clientes, WhatsApp oficial (Cloud API da Meta), agenda de atendimentos, orçamentos em PDF, faturamento gerencial, relatórios e assistente de IA.
 
 - **Stack:** Next.js 16 (App Router) + React 19 + TypeScript, Supabase (PostgreSQL, Auth com MFA, Storage, RLS).
-- **Número comercial:** +55 85 98901-6850.
+- **Número comercial:** +55 85 98765-4091.
 - **Faturamento gerencial:** o CRM não emite nota fiscal. A nota é emitida no sistema fiscal da empresa.
 
 ## Rodar localmente
@@ -56,7 +56,7 @@ Regras do importador:
 ## Conectar o WhatsApp (Cloud API oficial)
 
 1. Em developers.facebook.com, crie um app do tipo Business e adicione o produto WhatsApp.
-2. Registre o número +55 85 98901-6850 numa conta WhatsApp Business (WABA). Ele não pode estar ativo no app comum ao mesmo tempo.
+2. Registre o número +55 85 98765-4091 numa conta WhatsApp Business (WABA). Ele não pode estar ativo no app comum ao mesmo tempo.
 3. Gere um token permanente com um usuário do sistema. Depois cadastre as variáveis `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN`.
 4. Configure o webhook com a URL `https://SEU-DOMINIO/api/whatsapp/webhook`, o token de verificação igual a `WHATSAPP_VERIFY_TOKEN` e o campo `messages` assinado.
 5. Aprove na Meta os modelos de mensagem (lembrete, retorno de orçamento, confirmação de visita, orçamento) e informe os nomes em **Configurações > WhatsApp**. Fora da janela de 24 h, a Meta só aceita modelos aprovados.

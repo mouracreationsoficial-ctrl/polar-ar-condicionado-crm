@@ -162,7 +162,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         </ul>
         <h3 className="mt">Como conectar o WhatsApp</h3>
         <ol className="small">
-          <li>Na Meta (developers.facebook.com), crie um app do tipo Business, adicione o produto WhatsApp e registre o número +55 85 98901-6850 numa conta WhatsApp Business (WABA). O número não pode estar em uso no app WhatsApp comum ao mesmo tempo.</li>
+          <li>Na Meta (developers.facebook.com), crie um app do tipo Business, adicione o produto WhatsApp e registre o número +55 85 98765-4091 numa conta WhatsApp Business (WABA). O número não pode estar em uso no app WhatsApp comum ao mesmo tempo.</li>
           <li>Gere um token permanente de usuário do sistema com as permissões whatsapp_business_messaging e whatsapp_business_management.</li>
           <li>Cadastre no servidor (variáveis de ambiente, nunca no código): WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_APP_SECRET e WHATSAPP_VERIFY_TOKEN (um texto aleatório criado por você).</li>
           <li>Em Webhooks da Meta, use a URL <code>https://SEU-DOMINIO/api/whatsapp/webhook</code>, o mesmo WHATSAPP_VERIFY_TOKEN, e assine o campo <code>messages</code>.</li>

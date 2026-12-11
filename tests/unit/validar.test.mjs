@@ -18,8 +18,8 @@ test('CPF e documento', () => {
 })
 
 test('telefone em E.164 sem "+" (DDD 85 de Fortaleza)', () => {
-  assert.equal(telefoneE164('(85) 98901-6850'), '5585989016850')
-  assert.equal(telefoneE164('+55 85 98901-6850'), '5585989016850')
+  assert.equal(telefoneE164('(85) 98765-4091'), '5585987654091')
+  assert.equal(telefoneE164('+55 85 98765-4091'), '5585987654091')
   assert.equal(telefoneE164('85 3333-4444'), '558533334444')
   assert.equal(telefoneE164('123'), null)
 })

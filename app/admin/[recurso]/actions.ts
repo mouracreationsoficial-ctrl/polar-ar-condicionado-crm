@@ -31,11 +31,11 @@ function validar(resource: Resource, row: Record<string, unknown>) {
       !telefoneE164(row.telefone)
     )
       throw new FormError(
-        "WhatsApp inválido. Use DDD + número, ex.: (85) 98901-6850.",
+        "WhatsApp inválido. Use DDD + número, ex.: (85) 98765-4091.",
       );
     if (campo === "whatsapp" && row.whatsapp && !telefoneE164(row.whatsapp))
       throw new FormError(
-        "WhatsApp inválido. Use DDD + número, ex.: (85) 98901-6850.",
+        "WhatsApp inválido. Use DDD + número, ex.: (85) 98765-4091.",
       );
   }
   if (resource.slug === "recebimentos") {
