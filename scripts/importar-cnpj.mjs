@@ -12,6 +12,8 @@
 // Uso:
 //   node scripts/importar-cnpj.mjs --pasta ./dados-rfb/2026-11 --referencia 2026-11
 //   node scripts/importar-cnpj.mjs --baixar 2026-11            (baixa da Receita e importa)
+//   node scripts/importar-cnpj.mjs --baixar ultimo             (usa o mês completo mais recente)
+//   node scripts/importar-cnpj.mjs --verificar ultimo          (só confere se os arquivos estão lá)
 // Opções:
 //   --todos-cnaes        importa todas as atividades (por padrão, só os segmentos prioritários)
 //   --secundarios        também aceita empresa cujo CNAE secundário seja de um segmento prioritário
@@ -20,15 +22,14 @@
 //   --codigo-municipio C força o código RFB do município
 // Variáveis de ambiente (nunca coloque no código):
 //   SUPABASE_URL (ou NEXT_PUBLIC_SUPABASE_URL) e SUPABASE_SERVICE_ROLE_KEY
-//   RFB_BASE_URL (opcional) padrão https://arquivos.receitafederal.gov.br/dados/cnpj/dados_abertos_cnpj
+//   RFB_SHARE_URL / RFB_BASE_URL (opcionais) se a Receita mudar o endereço: veja scripts/receita.mjs
 // =====================================================================
-import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { pipeline } from 'node:stream/promises'
-import { Readable } from 'node:stream'
 import { parseArgs } from 'node:util'
 import yauzl from 'yauzl'
 import { createClient } from '@supabase/supabase-js'
+import { baixarMes, localizar } from './receita.mjs'
 
 const CODIGO_FORTALEZA_RFB = '1389'
 const SITUACOES = { '01': 'NULA', '02': 'ATIVA', '03': 'SUSPENSA', '04': 'INAPTA', '08': 'BAIXADA' }
@@ -40,6 +41,7 @@ const { values: op } = parseArgs({
     pasta: { type: 'string' },
     referencia: { type: 'string' },
     baixar: { type: 'string' },
+    verificar: { type: 'string' },
     'todos-cnaes': { type: 'boolean', default: false },
     secundarios: { type: 'boolean', default: false },
     seco: { type: 'boolean', default: false },
@@ -127,38 +129,20 @@ function telefone(ddd, num) {
   return d ? `(${d}) ${n}` : n
 }
 
-// ---------- Download (opcional) ---------------------------------------
-async function baixar(referencia) {
-  if (!/^\d{4}-\d{2}$/.test(referencia)) sair('--baixar espera o mês no formato AAAA-MM (ex.: 2026-11)')
-  const base = (process.env.RFB_BASE_URL || 'https://arquivos.receitafederal.gov.br/dados/cnpj/dados_abertos_cnpj').replace(/\/$/, '')
-  const pasta = resolve('dados-rfb', referencia)
-  mkdirSync(pasta, { recursive: true })
-  const nomes = ['Municipios.zip', 'Cnaes.zip',
-    ...Array.from({ length: 10 }, (_, i) => `Estabelecimentos${i}.zip`),
-    ...Array.from({ length: 10 }, (_, i) => `Empresas${i}.zip`)]
-  for (const nome of nomes) {
-    const destino = join(pasta, nome)
-    if (existsSync(destino) && statSync(destino).size > 0) { console.log(`já existe: ${nome}`); continue }
-    const url = `${base}/${referencia}/${nome}`
-    console.log(`baixando ${url}`)
-    const res = await fetch(url)
-    if (!res.ok || !res.body) sair(`falha ao baixar ${url} (HTTP ${res.status}). Verifique o endereço atual em https://dados.gov.br (CNPJ) e use RFB_BASE_URL.`)
-    await pipeline(Readable.fromWeb(res.body), createWriteStream(`${destino}.parcial`))
-    const { renameSync } = await import('node:fs')
-    renameSync(`${destino}.parcial`, destino)
-  }
-  return { pasta, fonte: `${base}/${referencia}/` }
-}
-
 // ---------- Programa principal ----------------------------------------
 async function main() {
+  if (op.verificar) {
+    const r = await localizar(op.verificar).catch((e) => sair(e.message))
+    console.log(`Receita OK: ${r.referencia} tem os ${r.arquivos.length} arquivos necessários em ${r.pasta}`)
+    return
+  }
   let pasta = op.pasta && resolve(op.pasta)
   let referencia = op.referencia
   let fonte
   if (op.baixar) {
-    const r = await baixar(op.baixar)
+    const r = await baixarMes(op.baixar, resolve('dados-rfb')).catch((e) => sair(e.message))
     pasta = r.pasta
-    referencia = op.baixar
+    referencia = r.referencia
     fonte = r.fonte
   }
   if (!pasta || !existsSync(pasta)) sair('indique --pasta com os ZIP da Receita, ou --baixar AAAA-MM')

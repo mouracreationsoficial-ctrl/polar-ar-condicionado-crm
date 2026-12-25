@@ -41,11 +41,13 @@ No teste de ponta a ponta, a API da Meta e a da Anthropic são simuladas na port
 
 O servidor da Receita (arquivos.receitafederal.gov.br) precisa ser acessado de um computador ou do GitHub Actions.
 
-- **GitHub Actions:** cadastre os secrets `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no repositório. Depois rode **Actions > Importar CNPJ > Run workflow**, informando o mês da publicação (ex.: `2026-11`).
+- **GitHub Actions:** cadastre os secrets `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no repositório. Depois rode **Actions > Importar CNPJ > Run workflow**, deixando `ultimo` (o mês completo mais recente) ou informando o mês (ex.: `2026-11`).
 - **No computador:**
   ```bash
-  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run importar:cnpj -- --baixar 2026-11
+  SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run importar:cnpj -- --baixar ultimo
   ```
+  Para só conferir se os arquivos da Receita estão acessíveis: `npm run importar:cnpj -- --verificar ultimo` (não precisa de chaves).
+  Se a Receita mudar o endereço, informe a nova pasta em `RFB_SHARE_URL`.
   Opções: `--todos-cnaes` (todas as atividades, ocupa mais espaço), `--secundarios`, `--seco` (só simula).
 
 Regras do importador:
