@@ -9,23 +9,41 @@ on:
   workflow_dispatch:
     inputs:
       referencia:
-        description: 'Mês da publicação da Receita (AAAA-MM)'
+        description: 'Mês da publicação da Receita (AAAA-MM) ou "ultimo"'
         required: true
+        default: 'ultimo'
       opcoes:
         description: 'Opções extras (ex.: --todos-cnaes)'
         required: false
         default: ''
+  # Num PR que mexe no importador, só confere se os arquivos da Receita estão acessíveis (não grava nada).
+  pull_request:
+    paths: ['scripts/importar-cnpj.mjs', 'scripts/receita.mjs', '.github/workflows/importar-cnpj.yml']
 
 permissions:
   contents: read
 
 concurrency:
-  group: importar-cnpj
+  group: importar-cnpj-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
+  verificar:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run importar:cnpj -- --verificar ultimo
+
   importar:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 340
     env:
@@ -36,7 +54,7 @@ jobs:
     steps:
       - name: Validar entrada
         run: |
-          [[ "$REFERENCIA" =~ ^[0-9]{4}-[0-9]{2}$ ]] || { echo "Referência inválida"; exit 1; }
+          [[ "$REFERENCIA" =~ ^([0-9]{4}-[0-9]{2}|ultimo)$ ]] || { echo "Referência inválida"; exit 1; }
           [[ -z "$OPCOES" || "$OPCOES" =~ ^(--todos-cnaes|--secundarios|--seco)( (--todos-cnaes|--secundarios|--seco))*$ ]] || { echo "Opções inválidas"; exit 1; }
           [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || { echo "Faltam os segredos SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
 
